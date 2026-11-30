@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Onda Viva · Bitácora de Relevos</title>
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<header class="studio-header">
+<div class="container header-inner">
+<div class="brand-group">
+<div class="studio-logo-box" aria-hidden="true">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round">
+<line x1="4" y1="10" x2="4" y2="14"></line>
+<line x1="8" y1="7" x2="8" y2="17"></line>
+<line x1="12" y1="3" x2="12" y2="21"></line>
+<line x1="16" y1="7" x2="16" y2="17"></line>
+<line x1="20" y1="10" x2="20" y2="14"></line>
+</svg>
+</div>
+<div>
+<div class="live-strip">
+<span class="live-badge"><span class="live-dot"></span> ONDA VIVA · AL AIRE</span>
+<span class="shift-clock" id="live-studio-clock"></span>
+</div>
+<h1>Bitácora de Relevos</h1>
+</div>
+</div>
+<div class="header-actions no-print">
+<button type="button" id="btn-export-csv" class="btn btn-primary" title="CSV en columnas para Excel Colombia y Google Sheets">Exportar CSV</button>
+<button type="button" id="btn-print-report" class="btn btn-dark">Imprimir Control Físico</button>
+<button type="button" id="btn-load-demo" class="btn btn-outline">Cargar ejemplo</button>
+<button type="button" id="btn-reset-all" class="btn btn-outline">Empezar de cero</button>
+</div>
+</div>
+</header>
+
+<nav class="nav-bar no-print" aria-label="Menú principal">
+<div class="container tabs">
+<button class="tab-btn active" data-tab="bitacora"><span class="tab-num">1</span> Bitácora de Relevos</button>
+<button class="tab-btn" data-tab="horarios"><span class="tab-num">2</span> Horarios (6am–6pm / 6pm–6am)</button>
+<button class="tab-btn" data-tab="novedades"><span class="tab-num">3</span> Novedades de Personal</button>
+<button class="tab-btn" data-tab="presentadores"><span class="tab-num">4</span> Presentadores</button>
+<button class="tab-btn" data-tab="programas"><span class="tab-num">5</span> Programas</button>
+<button class="tab-btn" data-tab="reportes"><span class="tab-num">6</span> Resumen, Equidad e Impresión</button>
+</div>
+</nav>
+
+<section id="alerts-zone" class="container alerts-zone no-print" aria-live="polite"></section>
+
+<main class="container main-area">
+
+<section id="tab-bitacora" class="tab-panel active">
+<div class="kpi-row" id="bitacora-kpis"></div>
+<article class="card no-print" id="relevo-form-card">
+<div class="card-head">
+<div>
+<h2 id="relevo-form-title">Registrar Nuevo Relevo</h2>
+<p class="muted">Autocompleta horario y titular al elegir el programa. Valida máx. 3 relevos/semana y máx. 12 horas seguidas (Ley Colombia).</p>
+</div>
+</div>
+<form id="relevo-form" novalidate>
+<input type="hidden" id="relevo-edit-id" />
+<div class="step-section">
+<div class="step-label">Paso 1 · Programa y franja horaria</div>
+<div class="form-grid-4">
+<div class="field">
+<label for="relevo-fecha">Fecha *</label>
+<input type="date" id="relevo-fecha" required />
+</div>
+<div class="field">
+<label for="relevo-programa">Programa *</label>
+<select id="relevo-programa" required></select>
+</div>
+<div class="field">
+<label for="relevo-inicio">Hora inicio *</label>
+<input type="time" id="relevo-inicio" required />
+</div>
+<div class="field">
+<label for="relevo-fin">Hora fin *</label>
+<input type="time" id="relevo-fin" required />
+</div>
+</div>
+</div>
+<div class="step-section">
+<div class="step-label">Paso 2 · Presentadores, motivo y estado</div>
+<div class="form-grid-4">
+<div class="field">
+<label for="relevo-titular">Titular (quien falta) *</label>
+<select id="relevo-titular" required></select>
+</div>
+<div class="field">
+<label for="relevo-asignado">
+<span>Relevo (quien cubre)</span>
+<button type="button" id="btn-auto-suggest-form" class="btn-suggest-inline">Sugerir óptimo</button>
+</label>
+<select id="relevo-asignado"></select>
+<div id="relevo-live-hint" class="live-hint"></div>
+</div>
+<div class="field">
+<label for="relevo-motivo">Motivo *</label>
+<select id="relevo-motivo" required>
+<option value="Enfermedad">Enfermedad</option>
+<option value="Cita médica">Cita médica</option>
+<option value="Permiso">Permiso</option>
+<option value="Excusado">Excusado</option>
+<option value="Vacaciones">Vacaciones</option>
+<option value="Calamidad">Calamidad</option>
+<option value="Otro">Otro</option>
+</select>
+</div>
+<div class="field">
+<label for="relevo-estado">Estado *</label>
+<select id="relevo-estado" required>
+<option value="Pendiente">Pendiente (sin relevo)</option>
+<option value="Cubierto">Cubierto</option>
+<option value="Sin cubrir">Sin cubrir (no salió)</option>
+</select>
+</div>
+<div class="field span-all">
+<label for="relevo-obs">Observaciones</label>
+<input type="text" id="relevo-obs" placeholder="Ej: Avisó a las 6:30 a. m." />
+</div>
+</div>
+</div>
+<div id="relevo-form-feedback" class="feedback" role="alert"></div>
+<div class="form-footer">
+<button type="submit" class="btn btn-primary" id="btn-save-relevo">Guardar Relevo</button>
+<button type="button" class="btn btn-ghost hidden" id="btn-cancel-relevo-edit">Cancelar edición</button>
+</div>
+</form>
+</article>
+<article class="card">
+<div class="card-head">
+<div>
+<h2>Historial de Relevos</h2>
+<p class="muted">Del más reciente al más antiguo (<span id="relevos-count-label">0</span> registros)</p>
+</div>
+</div>
+<div class="filters-grid no-print">
+<div class="field">
+<label for="filter-search">Buscar</label>
+<input type="text" id="filter-search" placeholder="Nombre, motivo o nota..." />
+</div>
+<div class="field">
+<label for="filter-presentador">Presentador</label>
+<select id="filter-presentador"></select>
+</div>
+<div class="field">
+<label for="filter-programa">Programa</label>
+<select id="filter-programa"></select>
+</div>
+<div class="field">
+<label for="filter-estado">Estado</label>
+<select id="filter-estado">
+<option value="">Todos</option>
+<option value="Pendiente">Pendiente</option>
+<option value="Cubierto">Cubierto</option>
+<option value="Sin cubrir">Sin cubrir</option>
+</select>
+</div>
+<div class="field">
+<label for="filter-desde">Desde</label>
+<input type="date" id="filter-desde" />
+</div>
+<div class="field">
+<label for="filter-hasta">Hasta</label>
+<input type="date" id="filter-hasta" />
+</div>
+<div class="field">
+<button type="button" id="btn-clear-filters" class="btn btn-secondary" style="width:100%;">Limpiar filtros</button>
+</div>
+</div>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>Fecha y Horario</th>
+<th>Programa</th>
+<th>Titular (falta)</th>
+<th>Relevo (cubre)</th>
+<th>Motivo</th>
+<th>Estado</th>
+<th>Observaciones</th>
+<th class="no-print">Acciones</th>
+</tr>
+</thead>
+<tbody id="relevos-tbody"></tbody>
+</table>
+</div>
+</article>
+</section>
+
+<section id="tab-horarios" class="tab-panel">
+<article class="card">
+<div class="sched-bar no-print">
+<div class="segmented" id="schedule-view-mode">
+<button type="button" class="seg-btn" data-view="dia">Día</button>
+<button type="button" class="seg-btn active" data-view="semana">Semana (Lun–Dom)</button>
+<button type="button" class="seg-btn" data-view="mes">Mes</button>
+<button type="button" class="seg-btn" data-view="anio">Año</button>
+</div>
+<div class="segmented" id="schedule-shift-filter">
+<button type="button" class="seg-btn active" data-shift="todos">24 Horas</button>
+<button type="button" class="seg-btn" data-shift="diurno">6:00 a. m. – 6:00 p. m.</button>
+<button type="button" class="seg-btn" data-shift="nocturno">6:00 p. m. – 6:00 a. m.</button>
+</div>
+<div class="date-nav">
+<button type="button" id="btn-sched-prev" class="btn btn-secondary btn-sm">◀</button>
+<input type="date" id="schedule-ref-date" aria-label="Fecha de referencia" />
+<button type="button" id="btn-sched-next" class="btn btn-secondary btn-sm">▶</button>
+<button type="button" id="btn-sched-today" class="btn btn-ghost btn-sm">Hoy</button>
+<button type="button" id="btn-print-week-from-sched" class="btn btn-primary btn-sm">Imprimir Semana (Lun–Dom)</button>
+</div>
+</div>
+
+<div class="legend-box">
+<div class="legend-title">Cuadro de Significado de Colores (Turnos, Estados y Novedades)</div>
+<div class="legend-list">
+<div class="legend-item"><span class="swatch c-normal"></span> Turno Regular / Al aire</div>
+<div class="legend-item"><span class="swatch c-cubierto"></span> Relevo Cubierto</div>
+<div class="legend-item"><span class="swatch c-pendiente"></span> Pendiente (sin relevo)</div>
+<div class="legend-item"><span class="swatch c-sincult"></span> Sin cubrir (no salió)</div>
+<div class="legend-item"><span class="swatch c-permiso"></span> Permiso</div>
+<div class="legend-item"><span class="swatch c-excusado"></span> Excusado</div>
+<div class="legend-item"><span class="swatch c-vacaciones"></span> Vacaciones</div>
+<div class="legend-item"><span class="swatch c-enfermedad"></span> Enfermedad / Calamidad</div>
+</div>
+</div>
+<!-- CONTROL LEGAL DE JORNADA (MÁX. 12 HORAS SEGUIDAS - LEY COLOMBIA) -->
+<div id="legal-workload-bar" class="legal-bar"></div>
+<div id="schedule-render-area"></div>
+</article>
+</section>
+
+<section id="tab-novedades" class="tab-panel">
+<article class="card no-print">
+<div class="card-head">
+<div>
+<h2 id="novedad-form-title">Registrar Novedad de Personal</h2>
+<p class="muted">Permisos, excusas, vacaciones o incapacidades. Se reflejan en los horarios y generan relevos pendientes automáticamente.</p>
+</div>
+</div>
+<form id="novedad-form" novalidate>
+<input type="hidden" id="novedad-edit-id" />
+<div class="form-grid-4">
+<div class="field">
+<label for="novedad-presentador">Presentador *</label>
+<select id="novedad-presentador" required></select>
+</div>
+<div class="field">
+<label for="novedad-tipo">Situación *</label>
+<select id="novedad-tipo" required>
+<option value="Permiso">Permiso</option>
+<option value="Excusado">Excusado</option>
+<option value="Vacaciones">Vacaciones</option>
+<option value="Enfermedad">Enfermedad / Incapacidad</option>
+<option value="Calamidad">Calamidad</option>
+</select>
+</div>
+<div class="field">
+<label for="novedad-jornada">Franja afectada *</label>
+<select id="novedad-jornada" required>
+<option value="Completa">Todo el día (24h)</option>
+<option value="Diurno">6:00 a. m. – 6:00 p. m.</option>
+<option value="Nocturno">6:00 p. m. – 6:00 a. m.</option>
+</select>
+</div>
+<div class="field">
+<label for="novedad-detalle">Detalle / Soporte</label>
+<input type="text" id="novedad-detalle" placeholder="Ej: Excusa médica o vacaciones" />
+</div>
+<div class="field">
+<label for="novedad-inicio">Desde fecha *</label>
+<input type="date" id="novedad-inicio" required />
+</div>
+<div class="field">
+<label for="novedad-fin">Hasta fecha *</label>
+<input type="date" id="novedad-fin" required />
+</div>
+<div class="field span-2" style="display:flex;align-items:flex-end;">
+<label class="check-inline">
+<input type="checkbox" id="novedad-auto-relevos" checked />
+<span>Generar relevos "Pendiente" automáticamente para sus programas en estas fechas</span>
+</label>
+</div>
+</div>
+<div id="novedad-form-feedback" class="feedback" role="alert"></div>
+<div class="form-footer">
+<button type="submit" class="btn btn-primary">Guardar Novedad</button>
+<button type="button" class="btn btn-ghost hidden" id="btn-cancel-novedad-edit">Cancelar edición</button>
+</div>
+</form>
+</article>
+<article class="card">
+<div class="card-head">
+<h2>Listado de Novedades</h2>
+</div>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>Presentador</th>
+<th>Situación</th>
+<th>Vigencia</th>
+<th>Franja</th>
+<th>Detalle</th>
+<th class="no-print">Acciones</th>
+</tr>
+</thead>
+<tbody id="novedades-tbody"></tbody>
+</table>
+</div>
+</article>
+</section>
+
+<section id="tab-presentadores" class="tab-panel">
+<article class="card no-print">
+<div class="card-head">
+<div>
+<h2 id="pres-form-title">Agregar o Editar Presentador</h2>
+<p class="muted">Edita nombres, datos de contacto, jornadas o elimina presentadores. Límite: 3 relevos/semana y máx. 12h seguidas.</p>
+</div>
+</div>
+<form id="pres-form" novalidate>
+<input type="hidden" id="pres-edit-id" />
+<div class="form-grid-5">
+<div class="field">
+<label for="pres-nombre">Nombre completo *</label>
+<input type="text" id="pres-nombre" placeholder="Ej: Camila Restrepo" required />
+</div>
+<div class="field">
+<label for="pres-telefono">Teléfono / Contacto</label>
+<input type="text" id="pres-telefono" placeholder="Ej: 300 123 4567" />
+</div>
+<div class="field">
+<label for="pres-documento">Documento / Cédula</label>
+<input type="text" id="pres-documento" placeholder="Ej: CC 1012345678" />
+</div>
+<div class="field">
+<label for="pres-jornada">Jornada habitual</label>
+<select id="pres-jornada">
+<option value="Diurno">Diurno (6:00 a. m. – 6:00 p. m.)</option>
+<option value="Nocturno">Nocturno (6:00 p. m. – 6:00 a. m.)</option>
+<option value="Mixto">Mixto / Rotativo</option>
+</select>
+</div>
+<div class="field">
+<label for="pres-estado">Estado</label>
+<select id="pres-estado">
+<option value="Activo">Activo</option>
+<option value="Inactivo">Inactivo</option>
+</select>
+</div>
+</div>
+<div id="pres-form-feedback" class="feedback" role="alert"></div>
+<div class="form-footer">
+<button type="submit" class="btn btn-primary" id="btn-save-pres">Guardar Presentador</button>
+<button type="button" class="btn btn-ghost hidden" id="btn-cancel-pres-edit">Cancelar edición</button>
+</div>
+</form>
+</article>
+<article class="card">
+<div class="card-head">
+<div>
+<h2>Equipo de Presentadores (<span id="pres-total-count">0</span>)</h2>
+<p class="muted">Control de carga semanal, datos de contacto, relevos realizados, horas cubiertas y equidad</p>
+</div>
+<div class="date-nav no-print">
+<select id="pres-filter-shift" style="width:auto;">
+<option value="">Todas las jornadas</option>
+<option value="Diurno">Diurno</option>
+<option value="Nocturno">Nocturno</option>
+<option value="Mixto">Mixto</option>
+</select>
+<input type="text" id="pres-search" style="width:220px;" placeholder="Buscar nombre..." />
+</div>
+</div>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>Presentador</th>
+<th>Datos de contacto</th>
+<th>Jornada</th>
+<th>Carga semanal</th>
+<th>Relevos hechos</th>
+<th>Veces relevado</th>
+<th>Horas cubiertas</th>
+<th>Saldo equidad</th>
+<th class="no-print">Acciones</th>
+</tr>
+</thead>
+<tbody id="pres-tbody"></tbody>
+</table>
+</div>
+</article>
+</section>
+
+<section id="tab-programas" class="tab-panel">
+<article class="card no-print">
+<div class="card-head">
+<div>
+<h2 id="prog-form-title">Agregar o Editar Programa</h2>
+<p class="muted">Franja fija de lunes a domingo. Valida que ningún titular trabaje más de 12 horas seguidas o diarias.</p>
+</div>
+</div>
+<form id="prog-form" novalidate>
+<input type="hidden" id="prog-edit-id" />
+<div class="form-grid-4">
+<div class="field">
+<label for="prog-nombre">Nombre del programa *</label>
+<input type="text" id="prog-nombre" placeholder="Ej: Despierta Onda" required />
+</div>
+<div class="field">
+<label for="prog-inicio">Hora inicio *</label>
+<input type="time" id="prog-inicio" required />
+</div>
+<div class="field">
+<label for="prog-fin">Hora fin *</label>
+<input type="time" id="prog-fin" required />
+</div>
+<div class="field">
+<label for="prog-titular">Titular asignado *</label>
+<select id="prog-titular" required></select>
+</div>
+<div class="field span-all">
+<label>Días de emisión (Lunes a Domingo) *</label>
+<div class="days-group" id="prog-days">
+<label><input type="checkbox" value="1" checked /><span>Lun</span></label>
+<label><input type="checkbox" value="2" checked /><span>Mar</span></label>
+<label><input type="checkbox" value="3" checked /><span>Mié</span></label>
+<label><input type="checkbox" value="4" checked /><span>Jue</span></label>
+<label><input type="checkbox" value="5" checked /><span>Vie</span></label>
+<label><input type="checkbox" value="6" checked /><span>Sáb</span></label>
+<label><input type="checkbox" value="0" checked /><span>Dom</span></label>
+</div>
+</div>
+</div>
+<div id="prog-form-feedback" class="feedback" role="alert"></div>
+<div class="form-footer">
+<button type="submit" class="btn btn-primary">Guardar Programa</button>
+<button type="button" class="btn btn-ghost hidden" id="btn-cancel-prog-edit">Cancelar edición</button>
+</div>
+</form>
+</article>
+<article class="card">
+<div class="card-head">
+<h2>Programación Oficial (<span id="prog-total-count">0</span>)</h2>
+</div>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>Programa</th>
+<th>Horario</th>
+<th>Turno</th>
+<th>Días</th>
+<th>Titular</th>
+<th class="no-print">Acciones</th>
+</tr>
+</thead>
+<tbody id="prog-tbody"></tbody>
+</table>
+</div>
+</article>
+</section>
+
+<section id="tab-reportes" class="tab-panel">
+<!-- HOJA DE CONTROL FÍSICO E IMPRESIÓN -->
+<article class="card" id="print-preview-card">
+<div class="card-head no-print">
+<div>
+<h2>Hoja de Control Físico e Impresión (Lunes a Domingo)</h2>
+<p class="muted">Vista previa exacta de impresión: incluye pendientes, personal que cubre con sus datos, novedades y parrilla completa de lunes a domingo sin cortes.</p>
+</div>
+<div class="date-nav">
+<button type="button" id="btn-print-report-2" class="btn btn-primary">Imprimir / Guardar PDF</button>
+</div>
+</div>
+<div id="print-controls-bar" class="print-controls-bar no-print">
+<div class="form-grid-3">
+<div class="field">
+<label for="print-scope">Alcance de relevos a imprimir</label>
+<select id="print-scope">
+<option value="semana_pendientes">Semana (Lun–Dom) + Todos los pendientes vigentes</option>
+<option value="mes">Todo el mes seleccionado</option>
+<option value="todos">Todos los registros de la bitácora</option>
+</select>
+</div>
+<div class="field">
+<label for="print-week-ref">Semana base (Parrilla Lunes a Domingo)</label>
+<input type="date" id="print-week-ref" />
+</div>
+<div class="field">
+<label for="print-shift-filter">Filtro de franja horaria</label>
+<select id="print-shift-filter">
+<option value="todos">24 Horas (Diurno y Nocturno)</option>
+<option value="diurno">Solo Diurno (6:00 a. m. – 6:00 p. m.)</option>
+<option value="nocturno">Solo Nocturno (6:00 p. m. – 6:00 a. m.)</option>
+</select>
+</div>
+</div>
+<div class="print-checks-row">
+<label class="check-inline"><input type="checkbox" id="chk-print-pendientes" checked /> <span>Relevos Pendientes (con candidatos sugeridos y firma)</span></label>
+<label class="check-inline"><input type="checkbox" id="chk-print-cubiertos" checked /> <span>Personal que cubre y sus datos (Cubiertos / Sin cubrir)</span></label>
+<label class="check-inline"><input type="checkbox" id="chk-print-novedades" checked /> <span>Novedades de personal</span></label>
+<label class="check-inline"><input type="checkbox" id="chk-print-parrilla" checked /> <span>Parrilla semanal completa (Lun–Dom)</span></label>
+<label class="check-inline"><input type="checkbox" id="chk-print-equidad" checked /> <span>Resumen de carga y equidad</span></label>
+</div>
+</div>
+<div id="print-control-sheet" class="print-sheet"></div>
+</article>
+
+<article class="card no-print">
+<div class="card-head">
+<div>
+<h2>Reporte Mensual, Equidad y Gráficas</h2>
+<p class="muted">Análisis estadístico mensual en pantalla</p>
+</div>
+<div class="date-nav">
+<input type="month" id="report-month" aria-label="Mes a consultar" />
+</div>
+</div>
+<div class="kpi-row" id="report-kpis"></div>
+<div class="two-cols">
+<div class="subcard">
+<h3>Saldo de Equidad por Presentador</h3>
+<p class="muted">Relevos cubiertos frente a veces que fue relevado.</p>
+<div id="equity-highlights" class="equity-chips"></div>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>Presentador</th>
+<th>Cubrió</th>
+<th>Le cubrieron</th>
+<th>Saldo</th>
+<th>Horas (Mes)</th>
+</tr>
+</thead>
+<tbody id="equity-tbody"></tbody>
+</table>
+</div>
+</div>
+<div class="subcard">
+<h3>Programas Pendientes o Sin Cubrir (Mes)</h3>
+<p class="muted">Seguimiento directo para evitar espacios fuera del aire.</p>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>Fecha</th>
+<th>Programa</th>
+<th>Titular</th>
+<th>Estado</th>
+</tr>
+</thead>
+<tbody id="uncovered-tbody"></tbody>
+</table>
+</div>
+</div>
+</div>
+<div class="two-cols" style="margin-top:16px;">
+<div class="subcard">
+<h3>Gráfica: Relevos por Semana (Mes)</h3>
+<canvas id="chart-weekly"></canvas>
+</div>
+<div class="subcard">
+<h3>Gráfica: Top Horas Cubiertas por Presentador (Mes)</h3>
+<canvas id="chart-hours"></canvas>
+</div>
+</div>
+</article>
+</section>
+</main>
+<footer class="footer no-print">
+Onda Viva · Bitácora de Relevos · Límite legal Colombia: máx. 12 horas seguidas por trabajador · Guardado automático local (localStorage)
+</footer>
+<!-- MODAL SUGERENCIA -->
+<div id="suggest-modal" class="modal hidden no-print" role="dialog" aria-modal="true">
+<div class="modal-bg"></div>
+<div class="modal-box">
+<div class="modal-head">
+<h3>Sugerencia Inteligente de Relevo</h3>
+<button type="button" class="btn-x" data-close-modal="suggest-modal">&times;</button>
+</div>
+<div id="suggest-modal-body" class="modal-body"></div>
+</div>
+</div>
+<!-- MODAL CONFIRMACIÓN -->
+<div id="confirm-modal" class="modal hidden no-print" role="dialog" aria-modal="true">
+<div class="modal-bg"></div>
+<div class="modal-box sm">
+<div class="modal-head">
+<h3 id="confirm-title">Confirmar</h3>
+<button type="button" class="btn-x" data-close-modal="confirm-modal">&times;</button>
+</div>
+<div id="confirm-body" class="modal-body"></div>
+<div id="confirm-foot" class="modal-foot"></div>
+</div>
+</div>
+<div id="toast-wrap" class="toast-wrap no-print" aria-live="polite"></div>
+<script src="script.js"></script>
+</body>
+</html>
